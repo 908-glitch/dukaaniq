@@ -1,0 +1,15 @@
+{
+  "name": "dukaaniq",
+  "version": "0.4.0",
+  "private": true,
+  "type": "module",
+  "description": "Voice-first shop intelligence prototype for neighbourhood retailers",
+  "scripts": {
+    "check": "node scripts/check-app.mjs",
+    "test:voice-api": "node scripts/test-voice-api.mjs",
+    "test:voice-capture": "node scripts/test-voice-capture.mjs",
+    "test": "npm run check && npm run test:voice-api && npm run test:voice-capture",
+    "start": "node server.mjs"
+  },
+  "engines": { "node": ">=22" }
+}
