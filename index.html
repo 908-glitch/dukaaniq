@@ -168,6 +168,65 @@ html,body{background:#121212;color:var(--ink)}body{font-family:Inter,'Noto Sans 
 @media(max-width:370px){.app,.bottomnav{width:calc(100% - 20px)}.bottomnav{width:calc(100% - 20px)}.topright{gap:3px}.langbtn{padding-inline:5px}.home-intro .h1{font-size:18px}.home-trust-note{align-items:flex-start}}
 @media(prefers-reduced-motion:reduce){.mic.listening{animation:none!important}.page.active{animation:none!important}}
 </style>
+
+<style id="dukaaniq-mobile-viewport-fix">
+/* Mobile viewport fix: use an app-owned flex column instead of viewport-fixed navigation.
+   This keeps the section bar attached to the app shell in browsers, embedded previews and PWA mode. */
+@media (max-width:760px){
+  html,body{width:100%;height:100%;min-height:100%;overflow:hidden}
+  body{min-height:100dvh;overscroll-behavior:none}
+  body>.app{
+    width:min(calc(100% - 36px),430px);
+    height:100vh;
+    height:100dvh;
+    min-height:0;
+    max-height:100dvh;
+    margin:0 auto;
+    display:flex;
+    flex-direction:column;
+    overflow:hidden;
+    border-radius:19px;
+  }
+  .app>.topbar{order:1;position:relative;top:auto;flex:0 0 auto;width:100%}
+  .app>.layout{
+    order:2;
+    display:block;
+    flex:1 1 auto;
+    min-height:0;
+    height:auto;
+    width:100%;
+    overflow-x:hidden;
+    overflow-y:auto;
+    overscroll-behavior:contain;
+    -webkit-overflow-scrolling:touch;
+    padding:12px 11px 18px;
+  }
+  .app>.bottomnav{
+    order:3;
+    position:relative;
+    inset:auto;
+    left:auto;
+    right:auto;
+    bottom:auto;
+    transform:none;
+    flex:0 0 auto;
+    width:100%;
+    max-width:none;
+    margin:0;
+    border-radius:0 0 18px 18px;
+    z-index:50;
+    padding:7px 5px calc(7px + env(safe-area-inset-bottom));
+  }
+  .app>.bottomnav button{min-height:48px}
+  .app>.layout .main{min-width:0}
+  .app>.layout .page{min-height:0}
+  .voicefloat{display:none!important}
+}
+@media (min-width:761px){
+  html,body{height:auto;overflow:auto}
+  body>.app{height:auto;max-height:none;min-height:100vh}
+}
+</style>
 </head>
 <body><div class="app">
 <header class="topbar"><div class="brand"><div class="brandmark">D</div><div><div class="brandname">DukaAnIQ</div><div class="brandsub">Gupta Kirana · Today</div></div></div><div class="topright"><button type="button" class="assistant-launch" onclick="toggleVoice()" aria-label="Open DukaAnIQ voice assistant" title="Talk to DukaAnIQ">🎙 <span>Ask</span></button><div class="language-toggle" role="group" aria-label="Interface language"><button type="button" class="langbtn" id="uiLangHi" onclick="setUILanguage('hi')" aria-pressed="false">हिन्दी</button><button type="button" class="langbtn" id="uiLangEn" onclick="setUILanguage('en')" aria-pressed="false">English</button></div><span class="pill demo-pill">● DEMO · LOCAL</span><span class="pill" id="syncPill">Saved on this device</span></div></header>
@@ -273,7 +332,7 @@ function updateCountedCash(value){state.countedCash=Math.max(0,Number(value)||0)
 function money(n){return '₹'+Math.round(Number(n)||0).toLocaleString('en-IN')}function totalUdhaar(){return state.customers.reduce((s,c)=>s+c.balance,0)}function overdue(){return state.customers.filter(c=>c.status==='overdue'&&c.balance>0).reduce((s,c)=>s+c.balance,0)}function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function toast(msg){const t=document.getElementById('toast');t.textContent=translateForUI(msg);t.style.display='block';clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>t.style.display='none',2600)}
 function buildNav(){const html=navItems.map(([id,ico,label])=>`<button class="navbtn" data-page="${id}" onclick="navigate('${id}')"><span class="ico">${ico}</span>${label}</button>`).join('');document.getElementById('sidebar').innerHTML=html+'<div class="navfoot">DEMO MODE<br>Sample data is stored in this browser. It is not synced to a cloud account.</div>';document.getElementById('bottomnav').innerHTML=navItems.map(([id,ico,label])=>`<button data-page="${id}" onclick="navigate('${id}')"><b>${ico}</b>${label}</button>`).join('');applyUILanguage()}
-function navigate(page){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id==='page-'+page));document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===page));window.scrollTo({top:0,behavior:'smooth'});if(voiceActive)document.getElementById('voiceHint').textContent='Voice session active · '+page.charAt(0).toUpperCase()+page.slice(1)+' context';}
+function navigate(page){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id==='page-'+page));document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===page));const scroller=document.querySelector('.layout');if(scroller)scroller.scrollTo({top:0,behavior:'instant'});window.scrollTo({top:0,behavior:'instant'});if(voiceActive)document.getElementById('voiceHint').textContent='Voice session active · '+page.charAt(0).toUpperCase()+page.slice(1)+' context';}
 function renderHome(){document.getElementById('homeSales').textContent=money(state.sales);document.getElementById('homeUdhaar').textContent=money(totalUdhaar());document.getElementById('homeCustomers').textContent=state.customers.filter(c=>c.balance>0).length+' customers';document.getElementById('homeCash').textContent=money(state.countedCash);const cashDiff=state.expectedCash-state.countedCash;document.getElementById('homeCashDiff').textContent=cashDiff===0?'Balanced':money(Math.abs(cashDiff))+' difference';let p=[];let o=state.customers.find(c=>c.status==='overdue'&&c.balance>0);if(o)p.push(['Overdue',`${o.name} · ${money(o.balance)} overdue`,'ledger']);if(cashDiff!==0)p.push(['Cash reconciliation',`${money(Math.abs(cashDiff))} difference to review`,'hisaab']);let u=state.upi.find(x=>x.status==='unmatched');if(u)p.push(['UPI review',`${money(u.amount)} payment needs identification`,'hisaab']);if(!p.length)p.push(['All clear','No priority actions based on current records','insights']);document.getElementById('homePriorities').innerHTML=p.slice(0,3).map(x=>`<div class="home-priority"><div><strong>${esc(x[0])}</strong><p>${esc(x[1])}</p></div><button class="priority-action" onclick="navigate('${x[2]}')">${uiLanguage==='hi'?'देखें':'Review'}</button></div>`).join('')}
 function renderLedger(){let q=(document.getElementById('customerSearch')?.value||'').toLowerCase();document.getElementById('ledgerTotal').textContent=money(totalUdhaar());document.getElementById('ledgerOverdue').textContent=money(overdue());document.getElementById('ledgerCount').textContent=state.customers.filter(c=>c.balance>0).length;document.getElementById('ledgerRows').innerHTML=state.customers.filter(c=>c.name.toLowerCase().includes(q)).map(c=>`<tr><td data-label="Customer"><div><div class="name">${esc(c.name)}</div><div class="tiny">${esc(c.phone||'')}</div></div></td><td class="amount" data-label="Balance">${money(c.balance)}</td><td data-label="Due">${esc(c.due||'—')}</td><td data-label="Status"><span class="status ${c.balance===0?'good':c.status==='overdue'?'warn':''}">${c.balance===0?'Settled':c.status==='overdue'?'Overdue':'Pending'}</span></td><td data-label="Actions"><div class="actions"><button class="btn small" ${c.balance<=0?'disabled':''} onclick="openPayment('${c.id}')">Payment</button><button class="btn small" ${c.balance<=0?'disabled':''} onclick="sendReminder('${c.id}')">Remind</button></div></td></tr>`).join('')||'<tr><td colspan="5">No matching customers.</td></tr>';document.getElementById('activityList').innerHTML=state.activity.slice(0,6).map(a=>`<div class="priority"><span class="dot" style="background:var(--olive)"></span><div><strong>${esc(a.text)}</strong><p>${esc(a.time)} · ${esc(a.source)}</p></div></div>`).join('')||'<div class="sub">No activity yet.</div>'}
 function renderHisaab(){document.getElementById('expectedCash').textContent=money(state.expectedCash);let counted=Math.max(0,Number(document.getElementById('countedCash')?.value??state.countedCash));state.countedCash=counted;let diff=state.expectedCash-counted;document.getElementById('cashStatus').textContent=diff===0?'Balanced':money(Math.abs(diff))+' difference';document.getElementById('cashStatus').className='status '+(diff===0?'good':'warn');document.getElementById('cashGap').className=diff===0?'successbox':'alertbox';document.getElementById('cashGap').textContent=diff===0?`Hisaab matched. Expected and counted cash are both ${money(counted)}.`:`There is a ${money(Math.abs(diff))} ${diff>0?'shortage':'surplus'} against expected cash. Investigate the reason before changing the books.`;document.getElementById('cashActions').innerHTML=diff===0?'<span class="status good">Closing balanced</span>':diff>0?`<button class="btn primary" onclick="openExpenseForGap(${Math.abs(diff)})">Record a missing expense</button><button class="btn" onclick="logShortage(${Math.abs(diff)})">Log shortage for review</button>`:`<button class="btn" onclick="logShortage(${Math.abs(diff)},'surplus')">Log surplus for review</button>`;document.getElementById('upiRows').innerHTML=state.upi.map(u=>{const label=u.status==='matched'?'Identified':u.status==='unmatched'?'Needs review':u.status==='duplicate_reviewed'?'Duplicate reviewed':u.status==='duplicate'?'Possible duplicate':u.status;const tone=u.status==='matched'||u.status==='duplicate_reviewed'?'good':u.status==='unmatched'?'warn':'bad';return `<div class="priority"><span class="dot" style="background:${tone==='good'?'var(--green)':tone==='warn'?'#c28b2c':'var(--red)'}"></span><div style="flex:1"><div class="barrow" style="margin:0"><strong>${esc(u.party)}</strong><span class="amount">${money(u.amount)}</span></div><p>${esc(u.ref)} · <span class="status ${tone}">${label}</span></p><p>${esc(u.detail)}</p>${u.status==='unmatched'?`<div class="actions" style="margin-top:8px"><button class="btn small primary" onclick="openUpiMatch('${u.id}')">Review & identify</button></div>`:''}${u.status==='duplicate'?`<button class="btn small" style="margin-top:7px" onclick="resolveDuplicate('${u.id}')">Mark duplicate reviewed</button>`:''}</div></div>`}).join('');document.getElementById('closingSummary').innerHTML=`Opening cash: <b>${money(state.openingCash)}</b><br>Cash sales: <b>${money(state.cashSales)}</b><br>Cash collections: <b>${money(state.cashCollections)}</b><br>Cash expenses: <b>${money(state.cashExpenses)}</b><br>Expected cash: <b>${money(state.expectedCash)}</b><br>Counted cash: <b>${money(counted)}</b><br>Difference: <b>${money(Math.abs(diff))}</b><br>Pending customer credit: <b>${money(totalUdhaar())}</b><br>Unmatched UPI items: <b>${state.upi.filter(x=>x.status==='unmatched').length}</b>`}
