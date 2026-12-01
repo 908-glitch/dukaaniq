@@ -1,6 +1,8 @@
-# DukaAnIQ — Voice-first Shop Intelligence Prototype
+# DukaAnIQ — Voice-first Shop Intelligence
 
-A responsive single-page app for neighbourhood retailers. It includes five connected sections: Home, Customer Ledger, Hisaab (daily reconciliation), Shop Intelligence, and feature-phone IVR simulation. Hindi is the first-time interface default; use the top-right toggle to switch the full interface to English.
+A responsive prototype for neighbourhood retailers. Five connected sections: Home, Ledger, Hisaab, Shop Intelligence and feature-phone IVR simulation.
+
+**Product promise:** Speak. Record. Reconcile. Recover. Anticipate.
 
 ## Run locally with Docker Compose
 
@@ -10,56 +12,92 @@ Prerequisite: Docker Desktop or Docker Engine with the Compose plugin.
 docker compose up --build
 ```
 
-Open **http://localhost:3000**. The root route serves the DukaAnIQ app directly. The health check is at `/healthz`. Stop with Ctrl+C; run `docker compose down` to remove the container.
+Open **http://localhost:3000**. The root route serves the app and `/healthz` is the health endpoint. Stop with Ctrl+C or use `docker compose down`.
 
-No API keys, secrets, or `.env` file are required. `.env.example` documents this explicitly.
+The app starts without an API key or `.env` file. Docker Compose sets an empty `SARVAM_API_KEY` by default.
 
-## Microphone setup
+## Voice: recording, playback, transcription and spoken replies
 
-Use current Chrome or Edge on the same computer running Docker and open `http://localhost:3000`. This localhost origin is treated as a secure context. Press Start listening and allow microphone access when prompted.
+The assistant now separates capture from speech recognition:
 
-If access was previously denied, use the site controls beside the address bar → Site settings → Microphone → Allow, then reload. Also check operating-system microphone privacy settings.
+1. Press **Start recording** and allow microphone permission.
+2. Record a short command (maximum 28 seconds).
+3. Play the audio in the app or download it.
+4. Press **Transcribe with Sarvam AI** to request a transcript.
+5. Review the parsed customer, amount and transaction details.
+6. Confirm the financial entry before it updates the shared demo records.
+7. After confirmation, use **Hear DukaAnIQ reply** to request a spoken response.
 
-On a phone, a plain HTTP local-network address is generally not a secure context. Use an HTTPS deployment/tunnel for phone microphone access. Do not open the downloaded HTML as a `file://` page for microphone testing.
+Audio capture and playback work without a Sarvam key. Speech-to-text and spoken replies need a private server-side key.
 
-Microphone permission and speech recognition are separate browser capabilities. Web Speech recognition is not supported in every browser and may depend on an online browser speech service. The app provides clear permission/compatibility messages and a typed-command fallback.
+### Configure Sarvam (optional)
 
-## Prototype scope and limitations
+1. Create an API key in your Sarvam AI account.
+2. Copy `.env.example` to `.env`.
+3. Put your real key only in that local `.env` file:
 
-- Demo data is stored in browser local storage on the current device.
-- No bank, UPI provider, SMS gateway, telephony provider, cloud database, or production AI model is connected.
-- Weather, IVR and advisor content are illustrative/demo experiences.
-- Customer transactions require review/confirmation before changing the local demo ledger.
+```dotenv
+SARVAM_API_KEY=your_real_key_here
+```
 
-## Languages
+4. Restart:
 
-- Interface: Hindi by default and English via the full-interface toggle.
-- Voice input: Hindi, English (India), and Hinglish option; actual recognition depends on browser support.
+```bash
+docker compose down
+docker compose up --build
+```
 
-## Project files
+The key is read by `server.mjs`; it is never placed in browser JavaScript. Never commit a real `.env` file.
 
-- `index.html` — responsive app, five sections, shared demo records, language toggle and voice interaction.
-- `server.mjs` — Node HTTP server; serves the app at `/` and health status at `/healthz`.
-- `Dockerfile` and `docker-compose.yml` — one-command container startup on port 3000.
-- `.env.example`, `.gitignore`, `.dockerignore` — environment and repository hygiene.
-- `scripts/check-app.mjs` — checks sections, language toggle, shared storage, microphone fallback and inline JavaScript syntax.
-- `scripts/test-microphone-flow.mjs` — simulates localhost permission, denied permission and unsupported recognition paths.
+### Microphone requirements
+
+- On the computer running Docker, open `http://localhost:3000` in a current Chrome, Edge or Safari browser.
+- On a separate phone, use an HTTPS deployment/tunnel. Plain HTTP LAN addresses are not equivalent to localhost for microphone access.
+- Allow microphone access in browser site settings and operating-system settings.
+- If recording is denied or unsupported, typed commands remain available.
+
+### Provider integration
+
+- STT: Sarvam Saaras v4, `POST /api/voice/transcribe`; Hindi, English (India), or Hinglish code-mix.
+- TTS: Sarvam Bulbul v4 Flash, `POST /api/voice/speak`.
+- Status: `GET /api/voice/status`.
+- The server validates audio type and size, limits clips to 8 MB, and returns sanitised errors.
+- Provider credentials remain server-side.
+
+Official docs:
+- [Sarvam Speech-to-Text](https://docs.sarvam.ai/api/api-guides-tutorials/speech-to-text/rest-api)
+- [Sarvam Text-to-Speech](https://docs.sarvam.ai/api/api-guides-tutorials/text-to-speech/rest-api)
+
+## Interface and languages
+
+- Reference-led charcoal/black/olive theme, consistent across all five sections.
+- Mobile bottom navigation: Home, Ledger, Hisaab, Insights and IVR.
+- Desktop retains a sidebar.
+- Hindi is the initial interface language; the full-interface toggle switches between Hindi and English.
+- Spoken-command language is a separate setting: Hindi, English India, or Hinglish.
+
+## Prototype boundaries
+
+- Demo records persist in browser localStorage on the current device only; cloud account and cross-device sync are not connected yet.
+- Bank/UPI, SMS, telephony and live weather integrations are not connected.
+- IVR and advisor/insight content remain prototype/simulated.
+- Do not enter real merchant customer/financial data into this demo.
+
+## Project layout
+
+- `index.html`: app UI and shared demo interactions.
+- `server.mjs`: Node server and optional Sarvam proxy.
+- `Dockerfile`, `docker-compose.yml`: container startup.
+- `.env.example`, `.gitignore`, `.dockerignore`: environment and secret hygiene.
+- `scripts/`: static, API and MediaRecorder regression tests.
+- `docs/`: product, architecture, research and implementation notes.
 
 ## Validate
 
 ```bash
-node scripts/check-app.mjs
-node scripts/test-microphone-flow.mjs
+npm test
 docker compose config
 docker compose up --build
 ```
 
-Then visit `http://localhost:3000` and check all five sections. If speech recognition is unsupported, demonstrate the typed-command path.
-
-## Hackathon submission checklist
-
-1. Public GitHub repository with this code and Docker setup.
-2. Public or unlisted YouTube demo video (3 minutes or less).
-3. Pitch deck PDF with text covering problem/solution, target users/opportunity, dependencies and failure plan, and launch/growth plan.
-
-The live application link is optional.
+A real Sarvam request requires a valid private API key. The test suite checks the no-key fallback but does not make a paid provider request. The Docker image should be built on a machine with Docker installed.
