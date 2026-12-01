@@ -11,3 +11,5 @@
 - `VOICE_API_INTEGRATION.md` — audio API architecture, provider and privacy.
 - `UI_REDESIGN_IMPLEMENTATION.md` — reference-led visual and responsive changes.
 - `IMPLEMENTATION_UPDATE_2026-12-01.md` — scope/status of this feature branch.
+
+- `MOBILE_VIEWPORT_FIX.md` — Android embedded-preview viewport and five-tab navigation fix.
